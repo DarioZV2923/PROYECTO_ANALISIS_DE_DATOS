@@ -1,8 +1,11 @@
 ---
-title: "Comparativo de jugadores en las top5 ligas europeas"
+title: "Comparativo de jugadores en las top 5 ligas europeas"
 author: "Dario Zamudio Vanegas"
 format: html
 editor: visual
+execute: 
+   warning: false
+   message: false
 ---
 
 # Introducción
@@ -21,16 +24,6 @@ Para este análisis se realizaran algunas preguntas de investigación, y dadas e
 
 - ¿Cómo varía la creación de oportunidades de peligro según la oposición del jugador?
 
-- ¿Qué posiciones son las encargadas de romper líneas mediante pases progresivos?
-
-- ¿Quiénes son los delanteros más efectivos de Europa y quiénes están teniendo mala suerte de cara al gol?
-
-- ¿Cómo se distribuyen las tarjetas amarillas y rojas acumuladas por equipo en las diferentes ligas?
-
-- ¿Qué liga genera un fútbol más espectacular (más goles y asistencias combinadas por partido)?
-
-- ¿En qué liga europea los defensas tienen un rol más proactivo en ataque mediante pases progresivos.
-
 La realización de este análisis se realizó a partir del uso de un dataset extraido de la página de Kaggle, además de que su pudo realizar a partir del uso de Quarto, herramienta que permite crear páginas de tipo HTML.
 
 # Análisis estadístico del dataset
@@ -38,6 +31,8 @@ La realización de este análisis se realizó a partir del uso de un dataset ext
 En el siguiente apartado, se van a realizar los diferentes análisis planteados por las preguntas de investigación que se propusieron. En cada uno de los apartados del desarrollo del análisis estadístico se presenta al menos una gráfica representativa de los datos con respecto a la pregunta de investigación, finalmente, se realiza el análisis de cada gráfica representada, comentando los patrones identificados dentro de esta.
 
 ## Carga de librerías y carga del dataset
+
+Lo primero que se tiene que hacer para realizar las gráficas que utilizaremos para el análisis, se deben de agregar unas librerías para poder programar las tablas a partir del dataset cargado en el programa. En este caso, se ve que se utilizan 5 librerías diferentes, tanto como para manipulación de datos, como para poder realizar las gráficas, y también se encuentra que se carga el raw dataset, el cual debe de ser limpiado para poder realizarse un análisis correcto.
 
 ```{r}
 library(DT)
@@ -50,6 +45,12 @@ top5_players <- read_csv("top5_leagues_players/data/players_data-2024_2025.csv",
 ```
 
 ## Limpieza del dataset
+
+Después de que se cargara el dataset, se debe de realizar la limpieza del "raw dataset", el cual tiene tanto información incompleta como información que no resulta útil para el análisis a realizar. En este caso, para el dataset limpio, se buscaba tener algunas columnas delimitadas las cuales son las que servirían para realizar tanto las gráficas como el análisis. Además, de lo anterior, se realizaron dos tipos de filtros para poder obtener mejores resultados en el análisis.
+
+El primer filtro que se hace es por cumplir condiciones, siendo que las dos condiciones que tienen que cumplir los datos que se van al dataset limpio son los datos los cuales el valor de la posición (Pos) sea diferente a la de portero (GK), y también que los jugadores hallan jugado al menos 180 minutos de juego, para no tener jugadores los cuales alteren mucho las estadísticas.
+
+El segundo filtro es para eliminar los datos de los jugadores en los cuales este vacío tanto el país de origen de los futbolistas, como su edad, ya que sin estos datos, no se pueden realizar las gráficas sin los datos que se mencionan.
 
 ```{r}
 top5_limpio <- top5_players %>% 
@@ -78,3 +79,117 @@ datos_edad %>%
   ) +
   theme_minimal()
 ```
+
+Al observar la densidad de las barras verdes (*it Serie A*), se puede notar que la parte más alta del histograma se concentra de forma muy marcada justo entre los 24 y 26 años. Esto indica que el fútbol italiano tiene un patrón de contratación y alineación sumamente homogéneo, prefiriendo futbolistas que se encuentran exactamente en la cúspide de su madurez física y cognitiva para el fútbol profesional.
+
+Por otra parte, si se observa el extremo izquierdo de la gráfica (entre los 16 y los 21 años), las barras de color rosa (*fr Ligue 1*) sobresalen notablemente por encima de todas las demás ligas. Esto revela un patrón socioeconómico y deportivo real en el fútbol europeo: la liga francesa actúa como la principal "cantera" de Europa, otorgando muchas más oportunidades en primera división a adolescentes en comparación con ligas más conservadoras como la Premier League o La Liga.
+
+## P.I. 2: Excluyendo a los jugadores de las top 5 ligas, ¿cuáles son las 15 nacionalidades extranjeras que más dominan el fútbol europeo?
+
+Ahora en esta gráfica, lo que se hace es encontrar las 15 nacionalidades con mayor número de jugadores, que en el tiempo en el que el dataset fue creado, tienen mayor cantidad de jugadores jugando en las top 5 ligas de europa. Esta gráfica, no se enfoca en estadísticas personales, sino que se centra en encontar a los países que mayor exportación realizan a estas ligas.
+
+```{r,  echo=FALSE}
+datos_extranjeros <- top5_limpio %>% 
+  filter(!Nation %in% c("eng ENG", "es ESP", "it ITA", "de GER", "fr FRA")) %>% 
+  select(Nation) %>% 
+  group_by(Nation) %>% 
+  summarise(Total = n()) %>% 
+  arrange(desc(Total)) %>% 
+  slice_head(n = 15)
+
+
+datos_extranjeros %>%
+  mutate(Nation = reorder(Nation, Total)) %>% 
+  ggplot(aes(x = Nation, y= Total,fill = Total)) +
+  geom_col() +
+  coord_flip() +
+  scale_fill_gradient(
+    low = "#80BCBD",
+    high = "#FF6868"
+  ) +
+  labs(
+    title = "Top 15 nacionalidades extranjeras con mayor prescencia",
+    x = "Nacionalidad",
+    y = "Número de jugadores"
+  ) +
+  theme_minimal()
+```
+
+El gráfico de barras horizontales muestra un patrón de exportación histórico donde Brasil (BRA) supera los 70 jugadores y Argentina (ARG) roza los 60. Lo interesante aquí es notar la brecha tan grande que abren respecto a los países europeos no locales (como Portugal u Países Bajos). Esto demuestra que el futbolista sudamericano sigue siendo el producto de importación predilecto por excelencia para el fútbol de élite debido a su relación calidad-precio y adaptabilidad competitiva.
+
+Un patrón muy valioso que se visualiza a mitad de la tabla es la aparición sólida de naciones de la Confederación Africana de Fútbol como Costa de Marfil (CIV), Marruecos (MAR) y Senegal (SEN). Esto refleja no solo el nivel deportivo del continente africano, sino también las redes de visoria históricas y convenios comunitarios de nacionalidad (como el Acuerdo de Cotonú) que facilitan que estos jugadores no ocupen plazas de extranjeros restrictivas en ciertas ligas europeas.
+
+## P.I. 3: ¿Cuál es la liga más "física" o defensiva en términos de agresividad en la recuperación (tacles)?
+
+La gráfica que buscamos encontrar en esta pregunta es una que nos represente el cómo se maneja cada liga patra su defensa, siendo que buscamos cuan física o defensiva es la defensa en cada una de las top 5 ligas europeas. La comparación entre ligas nos van a dar resultados que nos diran el comportamiento de la mayoría de los equipos por liga y ver el estilo promedio de defensa en los partidos.
+
+```{r,  echo=FALSE}
+datos_defensivos <- top5_limpio %>% 
+  select(Comp, Tkl)
+
+datos_defensivos %>%
+  ggplot(aes(x = Comp, y = Tkl, fill = Comp)) +
+  geom_boxplot() +
+  scale_fill_viridis_d(option = "mako") +
+  labs(
+    title = "Comparativa de tacles realizados por jugador según la liga",
+    x = "Liga",
+    y = "Número de Tacles por temporada"
+  ) +
+  theme_minimal()
+```
+
+Popularmente se piensa que el fútbol italiano es el más físico y defensivo; sin embargo, al analizar las líneas negras centrales de las cajas (las medianas), la de la *eng Premier League* es visiblemente la más alta de las cinco ligas, mientras que la *it Serie A* tiene la mediana más baja. Esto demuestra analíticamente que el ritmo de juego inglés genera muchas más transiciones rápidas y, por ende, obliga a los futbolistas a ejecutar más tacles por partido para detener los avances rivales.
+
+Los puntos aislados en la parte superior de cada caja representan a los destructores élite (los especialistas defensivos). Notase cómo la Premier League posee el punto más alto del gráfico (superando los 125 tacles). Esto indica que, aunque la mayoría de los jugadores promedian entre 20 y 50 tacles, la liga inglesa y la liga española albergan "monstruos de la recuperación" cuyas funciones tácticas están enfocadas casi exclusivamente en el tacleo intensivo.
+
+## P.I. 4: ¿Qué porcentaje de los minutos totales disponibles en cada liga es otorgado a jugadores jóvenes (menores de 21 años)?
+
+En el futbol, la mayoría de las veces el darle oportunidad a los jóvenes no es sencillo ya que a pesar de que se les quiere formar y se les quiere meter a jugar para que ganen experiencia, esto a veces no es posible, ya que un entrenador, o en general un equipo de futbol, lo que necesita es ganar, ya que eso es lo que trae tanto beneficios en la competición, como beneficios económicos. Es así que en esta tabla se quiere observar cuanta oportunidad real se le da a los jóvenes en cada una de las top 5 ligas de Europa.
+
+```{r,  echo=FALSE}
+datos_minutos_jovenes <- top5_limpio %>% 
+  mutate(Grupo_Edad = if_else(Age < 21, "Menor de 21", "21 o más")) %>% 
+  group_by(Comp, Grupo_Edad) %>% 
+  summarise(Minutos_Totales = sum(Min, na.rm = TRUE)) %>% 
+  ungroup()
+
+datos_minutos_jovenes %>%
+  ggplot(aes(x = Comp, y = Minutos_Totales, fill = Grupo_Edad)) +
+  geom_col(position = "fill") +
+  scale_fill_manual(values= c("#FF6868","#80BCBD"))+
+  labs(
+    title = "Proporción de minutos otorgados a jugadores jóvenes por liga",
+    x = "Liga",
+    y = "Porcentaje de minutos (%)"
+  ) +
+  theme_minimal()
+```
+
+En esta gráfica de barras apiladas al 100%, la barra de la liga francesa (*fr Ligue 1*) es la única que rompe drásticamente el patrón visual de las demás, extendiendo su bloque azul (Menor de 21) notablemente por encima del 12% o 15% del total de los minutos de la liga. Esto confirma la hipótesis de la Gráfica 1: en Francia los jóvenes no solo forman parte de las plantillas, sino que juegan minutos reales en la cancha.
+
+Al analizarse los bloques azules de *es La Liga* e *it Serie A*, se observa que son los más delgados de toda la muestra (apenas rozando un estimado del 5%). Este patrón es un reflejo de la presión por el resultado inmediato en esos países; los directores técnicos en España e Italia prefieren confiar los minutos disponibles a la categoría de `21 o más` años antes que arriesgar sus puestos debutando o consolidando a futbolistas menores de 21 años.
+
+## P.I. 5: ¿Cómo varía la creación de oportunidades de peligro (SCA) según la posición principal del jugador?
+
+La creación de juego o de oportunidades de peligro es la causa principal de obtener goles y con eso conseguir victorias. Sin embargo, no todos los jugadores tienen tanto la capacidad como el rol de crear estas oportunidades, ya sea por las características de cada jugador o por el esquema de juego o posición de cada jugador. Es así que para este análisis, se busca obtener los patrones que existen en cuanto a que posiciones generan más oportunidades de peligro.
+
+```{r, echo=FALSE}
+datos_sca_posicion <- top5_limpio %>% 
+  select(Pos, SCA)
+
+datos_sca_posicion %>%
+  ggplot(aes(x = Pos, y = SCA, fill = Pos)) +
+  geom_violin(trim = FALSE, draw_quantiles = c(0.25,0.5,0.75)) +
+  scale_fill_brewer(palette = "Pastel1")+
+  labs(
+    title = "Distribución de las acciones creadoras de tiro (SCA) por posición",
+    x = "Posición en el campo",
+    y = "Métrica SCA por temporada"
+  ) +
+  theme_minimal()
+```
+
+Al analizarse la forma de los violines, puede notarse cómo los que pertenecen a mediocampistas puros (MF) y mediocampistas con funciones de ataque (MF,FW) tienen "cuellos" muy alargados que suben con fuerza hacia los puntajes de 150 y 200 SCA. Esto demuestra visualmente que el peso creativo del fútbol moderno de élite no recae en los delanteros centros, sino en los volantes y mediapuntas, quienes ensanchan la parte alta de la distribución.
+
+El violín de los defensas puros (DF) es radicalmente distinto: tiene una "pancita" muy inflada abajo (cerca del cero) y se corta abruptamente antes de llegar a los 150 puntos. Este patrón geométrico describe perfectamente la realidad del puesto: la gran mayoría de los defensores del mundo se dedican a tareas de destrucción y tienen una nula o muy baja participación en la gestación de jugadas de peligro inmediato.
