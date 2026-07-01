@@ -1,0 +1,80 @@
+---
+title: "Comparativo de jugadores en las top5 ligas europeas"
+author: "Dario Zamudio Vanegas"
+format: html
+editor: visual
+---
+
+# Introducción
+
+Los jugadores de las top 5 ligas de Europa suelen ser de los mejores jugadores en todo el mundo, salvo escasas excepciones, por lo cual, realizar un análisis de sus estadísticas ya sean personales, por posición o por equipo o liga, resulta beneficioso para encontrar algunos patrones o identificar eventos que a simple vista no se logran identificar.
+
+Para este análisis se realizaran algunas preguntas de investigación, y dadas estas preguntas, se realizará un análisis gráfico para identificar los patrones o datos ocultos, los cuales sin el análisis gráfico no se podrían conocer. Las preguntas de investigación las cuales se van a utilizar como referencia y para realizar las comparaciones son las siguientes:
+
+- ¿Cómo se distribuye la edad de los futbolistas en las 5 grandes ligas de Europa?
+
+- Excluyendo a los jugadores locales de cada país, ¿cuáles son las 15 nacionalidades extranjeras que más dominan el futbol europeo?
+
+- ¿Cuál es la liga más "física" o defensiva en términos de agresividad en la recuperación del balón?
+
+- ¿Qué porcentaje de los minutos totales disponibles en cada liga es otorgado a jugadores jóvenes (menores de 21 años)?
+
+- ¿Cómo varía la creación de oportunidades de peligro según la oposición del jugador?
+
+- ¿Qué posiciones son las encargadas de romper líneas mediante pases progresivos?
+
+- ¿Quiénes son los delanteros más efectivos de Europa y quiénes están teniendo mala suerte de cara al gol?
+
+- ¿Cómo se distribuyen las tarjetas amarillas y rojas acumuladas por equipo en las diferentes ligas?
+
+- ¿Qué liga genera un fútbol más espectacular (más goles y asistencias combinadas por partido)?
+
+- ¿En qué liga europea los defensas tienen un rol más proactivo en ataque mediante pases progresivos.
+
+La realización de este análisis se realizó a partir del uso de un dataset extraido de la página de Kaggle, además de que su pudo realizar a partir del uso de Quarto, herramienta que permite crear páginas de tipo HTML.
+
+# Análisis estadístico del dataset
+
+En el siguiente apartado, se van a realizar los diferentes análisis planteados por las preguntas de investigación que se propusieron. En cada uno de los apartados del desarrollo del análisis estadístico se presenta al menos una gráfica representativa de los datos con respecto a la pregunta de investigación, finalmente, se realiza el análisis de cada gráfica representada, comentando los patrones identificados dentro de esta.
+
+## Carga de librerías y carga del dataset
+
+```{r}
+library(DT)
+library(readr)
+library(ggplot2)
+library(dplyr)
+library(forcats)
+
+top5_players <- read_csv("top5_leagues_players/data/players_data-2024_2025.csv", show_col_types = FALSE)
+```
+
+## Limpieza del dataset
+
+```{r}
+top5_limpio <- top5_players %>% 
+  select(Player,Nation,Pos, Squad, Comp, Age, Min, Gls, Ast, CrdY, CrdR, xG, SCA, PrgP, Tkl, Int) %>% 
+  filter(Pos != "GK") %>% 
+  filter(Min >= 180) %>% 
+  filter(!is.na(Nation)) %>% 
+  filter(!is.na(Age))
+```
+
+## P.I. 1: ¿Cómo se distribuye la edad de los futbolistas en las 5 grandes ligas de Europa?
+
+En la siguiente gráfica se realiza el análisis de cómo se encuentran distribuidos los jugadores por edad por liga, siendo que se quiere encontrar una relación entre la liga en la que se juega y el qué edad tienen los jugadores, para encontrar una tendencia para cada una de las ligas.
+
+```{r, echo=FALSE}
+datos_edad <- top5_limpio %>% 
+  select(Age, Comp)
+datos_edad %>%
+  ggplot(aes(x = Age, fill = Comp)) +
+  geom_histogram(binwidth =  1, position = "identity", alpha=0.5) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(
+    title = "Distribución de edades en las top 5 ligas europeas",
+    x = "Edad (años)",
+    y = "Cantidad de Jugadores"
+  ) +
+  theme_minimal()
+```
