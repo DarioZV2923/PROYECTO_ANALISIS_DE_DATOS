@@ -1,3 +1,8 @@
+#Título: Script para el análisis de los jugadores de las top 5 ligas europeas.
+#Autor: Darío Zamudio Vanegas
+#Fecha de creación: Viernes 26 de Junio de 2026
+
+
 library(DT)
 library(readr)
 library(ggplot2)
@@ -137,4 +142,3 @@ datos_sca_posicion %>%
   ) +
   theme_minimal()
 
-#Pregunta 6
